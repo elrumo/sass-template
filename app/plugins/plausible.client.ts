@@ -16,10 +16,6 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   // Build script src
   let scriptSrc = plausible.scriptUrl;
-  const attrs: Record<string, string> = {
-    defer: "true",
-    "data-domain": plausible.domain,
-  };
 
   // Proxy endpoint: rewrite script src to your domain
   if (plausible.proxyEndpoint) {
@@ -27,15 +23,14 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
 
   // Inject <script> into <head>
+  // data-domain must be on the script tag itself, not global tagAttrs
   nuxtApp.hook("app:head", (head) => {
     head.script = head.script || [];
     head.script.push({
       src: scriptSrc,
       defer: true,
+      "data-domain": plausible.domain,
       tagPosition: "head",
-    });
-    // Add data-domain as a raw attribute via tagAttrs
-    head.tagAttrs = head.tagAttrs || {};
-    head.tagAttrs["data-domain"] = plausible.domain;
+    } as any);
   });
 });

@@ -82,8 +82,6 @@
 </template>
 
 <script setup lang="ts">
-const config = useRuntimeConfig();
-
 const showAuth = ref(false);
 const isLogin = ref(true);
 const loading = ref(false);
@@ -128,23 +126,21 @@ const features = [
   },
 ];
 
+const { login: parseLogin, signup: parseSignup } = useParseAuth();
+
 async function handleAuth() {
   loading.value = true;
   error.value = "";
 
   try {
-    const Parse = await import("parse");
-    Parse.initialize(config.public.parseAppId);
-    Parse.serverURL = config.public.parseServerUrl;
-
     if (isLogin.value) {
-      await Parse.User.logIn(formState.email, formState.password);
+      await parseLogin(formState.email, formState.password);
     } else {
-      const user = new Parse.User();
-      user.set("username", formState.username || formState.email);
-      user.set("email", formState.email);
-      user.set("password", formState.password);
-      await user.signUp();
+      await parseSignup(
+        formState.username || formState.email,
+        formState.email,
+        formState.password
+      );
     }
 
     showAuth.value = false;
