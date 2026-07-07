@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-.pnpm-store/
 
 # Environment
 .env
@@ -12,6 +11,11 @@ node_modules/
 .output/
 dist/
 .data/
+
+# Lockfiles (keep one; ignore others)
+# bun.lockb is binary and tracked, pnpm-lock.yaml is ignored
+pnpm-lock.yaml
+yarn.lock
 
 # IDE
 .vscode/

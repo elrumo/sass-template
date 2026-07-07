@@ -21,23 +21,26 @@ A production-ready boilerplate for building SaaS applications with **Nuxt 4**, *
 │              │ (optional)│  │  (optional) │             │
 │              └───────────┘  └─────────────┘             │
 │                                                          │
-│  ┌──────────────────┐                                    │
-│  │ Parse Dashboard  │ (optional)                         │
-│  │   Port 4040      │                                    │
-│  └──────────────────┘                                    │
+│  ┌──────────────────┐  ┌──────────────────┐             │
+│  │ Parse Dashboard  │  │ Plausible Stats  │             │
+│  │ (optional)       │  │ (optional)       │             │
+│  └──────────────────┘  └──────────────────┘             │
 └─────────────────────────────────────────────────────────┘
 ```
 
 ## What's Included
 
-| Service | Description | Optional |
-|---------|-------------|----------|
+| Service / Feature | Description | Optional |
+|-------------------|-------------|----------|
 | **Frontend** | Nuxt 4 app with Nuxt UI v4 (125+ components) | No |
 | **Parse Server** | Backend-as-a-service (auth, data, files, real-time) | No |
 | **MongoDB** | Database for Parse Server | No |
 | **Redis** | Cache adapter for Parse Server | Yes |
 | **Parse Dashboard** | Web UI for managing Parse Server data | Yes |
 | **S3 Storage** | File storage via `@parse/s3-files-adapter` | Yes |
+| **Plausible Analytics** | Privacy-friendly analytics | Yes |
+| **Vercel AI SDK** | AI chat completions via OpenAI-compatible API | Yes |
+| **VueUse** | Collection of Vue Composition Utilities | Built-in |
 
 ## Quick Start
 
@@ -94,6 +97,35 @@ chmod +x scripts/setup-account.sh
 ```
 
 This interactive script creates an admin user and role in Parse Server.
+
+## Package Manager
+
+This template uses **[bun](https://bun.sh)** as the primary package manager. npm is used as a fallback in Docker builds.
+
+```bash
+# Install bun (if not already installed)
+curl -fsSL https://bun.sh/install | bash
+
+# Install dependencies
+bun install
+
+# Run dev server
+bun run dev
+
+# Build
+bun run build
+```
+
+### Docker Commands
+
+```bash
+bun run docker:build    # Build all images
+bun run docker:up       # Start all services
+bun run docker:down     # Stop all services
+bun run docker:start    # Rebuild and start (one-liner)
+bun run docker:logs     # Follow logs from all services
+bun run docker:clean    # Stop and remove volumes + orphans
+```
 
 ## Environment Variables
 
@@ -152,6 +184,26 @@ This interactive script creates an admin user and role in Parse Server.
 | `S3_ENDPOINT` | Custom S3 endpoint (MinIO, etc.) | — |
 | `S3_FORCE_PATH_STYLE` | Force path-style URLs (for MinIO) | `true` |
 
+### Plausible Analytics (optional)
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `NUXT_PUBLIC_PLAUSIBLE_ENABLED` | Enable Plausible analytics | `false` |
+| `NUXT_PUBLIC_PLAUSIBLE_DOMAIN` | Your domain for Plausible | — |
+| `NUXT_PUBLIC_PLAUSIBLE_SCRIPT_URL` | Plausible script URL | `https://plausible.io/js/script.js` |
+| `NUXT_PUBLIC_PLAUSIBLE_PROXY_ENDPOINT` | Proxy endpoint (for self-hosted) | — |
+
+**Self-hosted Plausible:** Set `NUXT_PUBLIC_PLAUSIBLE_SCRIPT_URL` to your Plausible instance URL (e.g., `https://analytics.yourdomain.com/js/script.js`).
+
+**Proxy setup:** To serve the Plausible script from your own domain (avoiding ad-blockers), set `NUXT_PUBLIC_PLAUSIBLE_PROXY_ENDPOINT=/js/script.js` and configure a reverse proxy on your Plausible instance.
+
+### Vercel AI SDK (optional)
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `AI_OPENAI_API_KEY` | OpenAI API key (server-only, never exposed to client) | — |
+| `AI_MODEL` | Default model for chat completions | `gpt-4o` |
+
 ### Setup Script
 
 | Variable | Description | Default |
@@ -181,14 +233,23 @@ sass-template/
 ├── docker-compose.yml          # Service orchestration
 ├── .env.example                # Environment variable template
 ├── .gitignore
-├── Dockerfile                  # Nuxt frontend build
+├── Dockerfile                  # Nuxt frontend build (bun + npm fallback)
 ├── README.md
-├── package.json                # Nuxt 4 + Nuxt UI v4 dependencies
+├── package.json                # Nuxt 4 + Nuxt UI v4 + VueUse + AI SDK
 ├── nuxt.config.ts              # Nuxt configuration
 ├── app/                        # Nuxt 4 app directory
 │   ├── app.vue                 # Root component
 │   ├── pages/
 │   │   └── index.vue           # Landing page with auth modal
+│   ├── plugins/
+│   │   └── plausible.client.ts # Plausible analytics plugin
+│   ├── composables/
+│   │   ├── usePlausible.ts     # Plausible event tracking
+│   │   └── useAiChat.ts        # AI chat composable
+│   ├── server/
+│   │   └── api/
+│   │       └── ai/
+│   │           └── chat.post.ts # AI chat API endpoint
 │   ├── assets/
 │   │   └── css/
 │   │       └── main.css        # Tailwind + Nuxt UI imports
@@ -202,14 +263,60 @@ sass-template/
     └── setup-account.sh        # Interactive admin account setup
 ```
 
+## Composables
+
+### `usePlausible()`
+
+Track analytics events when Plausible is enabled:
+
+```vue
+<script setup>
+const { trackEvent, isEnabled } = usePlausible();
+
+function onSignup() {
+  trackEvent("Signup", { plan: "free" });
+}
+</script>
+```
+
+### `useAiChat()`
+
+AI-powered chat completions via Vercel AI SDK:
+
+```vue
+<script setup>
+const { messages, isLoading, sendMessage, clearMessages } = useAiChat();
+
+async function handleSend() {
+  await sendMessage("Hello, AI!");
+}
+</script>
+```
+
+### VueUse
+
+All [VueUse](https://vueuse.org) composables are auto-imported and available:
+
+```vue
+<script setup>
+const { x, y } = useMouse();
+const isDark = useDark();
+const toggleDark = useToggle(isDark);
+</script>
+```
+
 ## Tech Stack
 
 - **[Nuxt 4](https://nuxt.com)** — Full-stack Vue framework with server-side rendering
 - **[Nuxt UI v4](https://ui.nuxt.com)** — 125+ open-source components powered by Reka UI & Tailwind CSS v4
+- **[VueUse](https://vueuse.org)** — Collection of Vue Composition Utilities
+- **[Vercel AI SDK](https://sdk.vercel.ai)** — AI chat completions with OpenAI-compatible providers
 - **[Parse Server](https://parseplatform.org)** — Open-source backend with auth, data, files, push, and real-time
 - **[MongoDB 7](https://mongodb.com)** — Document database
 - **[Redis 7](https://redis.io)** — In-memory cache (optional)
+- **[Plausible Analytics](https://plausible.io)** — Privacy-friendly analytics (optional)
 - **[Docker Compose](https://docs.docker.com/compose)** — Container orchestration
+- **[bun](https://bun.sh)** — Fast JavaScript runtime and package manager
 
 ## Development
 
@@ -223,7 +330,7 @@ docker compose up mongo -d
 cd parse-server && npm install && npm start
 
 # Terminal 3: Nuxt Frontend
-npm install && npm run dev
+bun install && bun run dev
 ```
 
 ## License
