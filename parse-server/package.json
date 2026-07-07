@@ -1,0 +1,13 @@
+{
+  "name": "parse-server",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "parse-server": "^7.3.0",
+    "@parse/s3-files-adapter": "^3.0.0"
+  }
+}
