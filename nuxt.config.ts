@@ -1,6 +1,6 @@
 export default defineNuxtConfig({
   compatibilityDate: "2025-01-01",
-  future: { compatibilityVersion: 4 },
+  future: { compatibilityVersion: 5 },
   devtools: { enabled: false },
 
   modules: [
@@ -8,15 +8,28 @@ export default defineNuxtConfig({
     "@vueuse/nuxt",
   ],
 
+  // ── Nitro ────────────────────────────────────────────────────
+  nitro: {
+    openAPI: true,
+  },
+
   // ── Runtime Config ──────────────────────────────────────────
   runtimeConfig: {
     // Server-only
     openaiApiKey: process.env.AI_OPENAI_API_KEY || "",
+    parseMasterKey: process.env.PARSE_MASTER_KEY || "",
 
     public: {
       // Parse
       parseAppId: process.env.NUXT_PUBLIC_PARSE_APP_ID || "your-app-id",
       parseServerUrl: process.env.NUXT_PUBLIC_PARSE_SERVER_URL || "http://localhost:1337/parse",
+
+      // Auth middleware toggle
+      auth: {
+        enabled: process.env.NUXT_PUBLIC_AUTH_ENABLED === "true",
+        loginRoute: process.env.NUXT_PUBLIC_AUTH_LOGIN_ROUTE || "/login",
+        publicRoutes: (process.env.NUXT_PUBLIC_AUTH_PUBLIC_ROUTES || "/,/login,/register").split(","),
+      },
 
       // Plausible Analytics (optional)
       plausible: {
